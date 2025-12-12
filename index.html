@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integral-Trainer Q1 GK (GTR-frei)</title>
+    <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['\\[', '\\]']]
+      }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-new { background-color: #3498db; color: white; }
+        .btn-new:hover { background-color: #2980b9; }
+        
+        .btn-check { background-color: #27ae60; color: white; }
+        .btn-check:hover { background-color: #219150; }
+
+        .btn-hint { background-color: #f39c12; color: white; }
+        .btn-hint:hover { background-color: #d35400; }
+
+        .btn-sol { background-color: #8e44ad; color: white; }
+        .btn-sol:hover { background-color: #732d91; }
+
+        .task-area {
+            text-align: center;
+            font-size: 1.6em;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="number"] {
+            padding: 10px;
+            font-size: 18px;
+            width: 120px;
+            border: 2px solid #bdc3c7;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        #status-msg {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            min-height: 1.5em;
+        }
+        .correct-text { color: #27ae60; }
+        .wrong-text { color: #c0392b; }
+
+        .info-box {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #ccc;
+            background-color: #fafafa;
+        }
+        .hint-box { border-color: #f39c12; background-color: #fef9e7; }
+        .solution-box { border-color: #8e44ad; background-color: #f4ecf7; }
+        
+        select { padding: 10px; border-radius: 6px; font-size: 16px; border: 1px solid #ccc; }
+        
+        .help-section {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Integral-Training Q1</h1>
+    <p class="subtitle">Ganzrationale Funktionen (ohne GTR)</p>
+
+    <div class="controls">
+        <select id="difficulty">
+            <option value="1">Level 1: Einstieg (linear/quadratisch)</option>
+            <option value="2">Level 2: Mittel (Kubisch, leichte Brüche)</option>
+            <option value="3">Level 3: Experte (Grad 3 & 4)</option>
+        </select>
+        <button class="btn-new" onclick="generateTask()">Neue Aufgabe</button>
+    </div>
+
+    <div id="math-display" class="task-area">
+        Klicke auf "Neue Aufgabe"
+    </div>
+
+    <div class="input-group" id="input-section" style="display:none;">
+        <span>Integralwert:</span>
+        <input type="number" id="user-result" step="any" placeholder="Lösung">
+        <button class="btn-check" onclick="checkResult()">Prüfen</button>
+    </div>
+    
+    <div id="status-msg"></div>
+
+    <div class="help-section" id="help-controls" style="display:none;">
+        <div class="controls">
+            <button class="btn-hint" onclick="toggleHint()">💡 Hinweis zur Stammfunktion</button>
+            <button class="btn-sol" onclick="toggleSolution()">📝 Kompletter Lösungsweg</button>
+        </div>
+
+        <div id="hint-display" class="info-box hint-box"></div>
+        <div id="solution-display" class="info-box solution-box"></div>
+    </div>
+</div>
+
+<script>
+    let currentTask = {};
+
+    function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getRandomSubarray(arr, size) {
+        let shuffled = arr.slice(0), i = arr.length, temp, index;
+        while (i--) {
+            index = Math.floor((i + 1) * Math.random());
+            temp = shuffled[index];
+            shuffled[index] = shuffled[i];
+            shuffled[i] = temp;
+        }
+        return shuffled.slice(0, size);
+    }
+
+    // Erzeugt Koeffizienten, die beim Integrieren "schön" bleiben
+    function getNiceCoeff(power, maxMultiplier) {
+        let divisor = power + 1; 
+        let mult = 0;
+        while(mult === 0) {
+            mult = getRandomInt(-maxMultiplier, maxMultiplier);
+        }
+        return mult * divisor;
+    }
+
+    function generatePolyFunction(difficulty) {
+        let terms = [];
+        let degree;
+        let boundsRange;
+
+        if (difficulty === 1) {
+            degree = getRandomInt(1, 2);
+            boundsRange = [0, 4];
+            terms.push({ exp: degree, coeff: getNiceCoeff(degree, 1) });
+            if (Math.random() > 0.3) terms.push({ exp: 0, coeff: getRandomInt(-3, 3) });
+
+        } else if (difficulty === 2) {
+            degree = getRandomInt(2, 3);
+            boundsRange = [-2, 3];
+            terms.push({ exp: degree, coeff: getNiceCoeff(degree, 1) });
+            let exp2 = getRandomInt(0, degree - 1);
+            terms.push({ exp: exp2, coeff: getNiceCoeff(exp2, 2) });
+
+        } else {
+            degree = Math.random() > 0.5 ? 4 : 3;
+            boundsRange = [-3, 3];
+            terms.push({ exp: degree, coeff: getNiceCoeff(degree, 1) });
+            
+            let possibleExps = [];
+            for(let i=0; i < degree; i++) possibleExps.push(i);
+            
+            let numExtraTerms = getRandomInt(1, 2);
+            let chosenExps = getRandomSubarray(possibleExps, numExtraTerms);
+
+            chosenExps.forEach(exp => {
+                let multiplier = degree === 4 ? 1 : 2; 
+                terms.push({ exp: exp, coeff: getNiceCoeff(exp, multiplier) });
+            });
+        }
+
+        terms.sort((a, b) => b.exp - a.exp);
+        terms = terms.filter(t => t.coeff !== 0);
+
+        return { terms, boundsRange };
+    }
+
+    function termsToLatex(terms) {
+        let s = "";
+        terms.forEach((t, index) => {
+            let sign = t.coeff >= 0 ? "+" : "-";
+            if (index === 0 && t.coeff > 0) sign = ""; 
+            let absC = Math.abs(t.coeff);
+            let val = (absC === 1 && t.exp > 0) ? "" : absC;
+            
+            let xPart = "";
+            if (t.exp === 1) xPart = "x";
+            else if (t.exp > 1) xPart = "x^" + t.exp;
+            else xPart = "";
+            
+            s += `${sign} ${val}${xPart} `;
+        });
+        return s;
+    }
+
+    function getAntiDerivLatex(terms) {
+        let s = "";
+        terms.forEach((t, index) => {
+            let newExp = t.exp + 1;
+            let newCoeff = t.coeff / newExp; 
+            
+            let sign = newCoeff >= 0 ? "+" : "-";
+            if (index === 0 && newCoeff > 0) sign = "";
+            
+            let absC = Math.abs(newCoeff);
+            let val = (absC === 1) ? "" : absC;
+            
+            s += `${sign} ${val}x^{${newExp}} `;
+        });
+        return s;
+    }
+
+    function calcF(terms, x) {
+        let sum = 0;
+        terms.forEach(t => {
+            sum += (t.coeff / (t.exp + 1)) * Math.pow(x, t.exp + 1);
+        });
+        return sum;
+    }
+
+    function generateTask() {
+        document.getElementById('status-msg').innerHTML = '';
+        document.getElementById('user-result').value = '';
+        document.getElementById('hint-display').style.display = 'none';
+        document.getElementById('solution-display').style.display = 'none';
+        document.getElementById('input-section').style.display = 'flex';
+        document.getElementById('help-controls').style.display = 'block';
+
+        const diff = parseInt(document.getElementById('difficulty').value);
+        let data = generatePolyFunction(diff);
+        
+        let b1 = getRandomInt(data.boundsRange[0], data.boundsRange[1]);
+        let b2 = getRandomInt(data.boundsRange[0], data.boundsRange[1]);
+        while(b1 === b2) b2 = getRandomInt(data.boundsRange[0], data.boundsRange[1]);
+        
+        let lower = Math.min(b1, b2);
+        let upper = Math.max(b1, b2);
+
+        if (data.terms[0].exp === 4) {
+            lower = Math.max(lower, -2);
+            upper = Math.min(upper, 2);
+            if(lower === upper) { lower = 0; upper = 1; }
+        }
+
+        let f_latex = termsToLatex(data.terms);
+        let F_latex = getAntiDerivLatex(data.terms);
+        
+        let valUpper = calcF(data.terms, upper);
+        let valLower = calcF(data.terms, lower);
+        let exactResult = valUpper - valLower;
+
+        currentTask = {
+            f_latex: f_latex,
+            F_latex: F_latex,
+            lower: lower,
+            upper: upper,
+            valUpper: valUpper,
+            valLower: valLower,
+            result: exactResult
+        };
+
+        const mathDiv = document.getElementById('math-display');
+        // Verwende \[ ... \] statt $$ ... $$
+        mathDiv.innerHTML = `\\[ \\int_{${lower}}^{${upper}} \\left( ${f_latex} \\right) \\, dx \\]`;
+        MathJax.typesetPromise([mathDiv]);
+    }
+
+    function checkResult() {
+        let input = document.getElementById('user-result').value.replace(',', '.');
+        if (input.trim() === "") return;
+        
+        let userVal = parseFloat(input);
+        let msgDiv = document.getElementById('status-msg');
+        
+        if (Math.abs(userVal - currentTask.result) < 0.001) {
+            msgDiv.innerHTML = '<span class="correct-text">Richtig! ✓</span>';
+        } else {
+            msgDiv.innerHTML = '<span class="wrong-text">Leider falsch.</span>';
+        }
+    }
+
+    function toggleHint() {
+        let el = document.getElementById('hint-display');
+        if (el.style.display === 'block') {
+            el.style.display = 'none';
+            return;
+        }
+
+        let html = `<strong>Stammfunktion bilden:</strong><br>`;
+        // Verwende \( ... \) für Inline-Formeln statt $ ... $
+        html += `Überprüfe deine Stammfunktion \\(F(x)\\):<br>`;
+        // Verwende \[ ... \] für abgesetzte Formeln statt $$ ... $$
+        html += `\\[ F(x) = ${currentTask.F_latex} \\]`;
+        html += `Anschließend berechnen: \\(F(${currentTask.upper}) - F(${currentTask.lower})\\)`;
+
+        el.innerHTML = html;
+        el.style.display = 'block';
+        MathJax.typesetPromise([el]);
+    }
+
+    function toggleSolution() {
+        let el = document.getElementById('solution-display');
+        if (el.style.display === 'block') {
+            el.style.display = 'none';
+            return;
+        }
+
+        let html = `<strong>Detaillierter Lösungsweg:</strong><br><br>`;
+        html += `1. Stammfunktion:<br>\\[ F(x) = ${currentTask.F_latex} \\]`;
+        html += `2. Einsetzen:<br>\\[ F(${currentTask.upper}) = ${currentTask.valUpper} \\]`;
+        html += `\\[ F(${currentTask.lower}) = ${currentTask.valLower} \\]`;
+        html += `3. Differenz bilden:<br>\\[ ${currentTask.valUpper} - (${currentTask.valLower}) = \\mathbf{${currentTask.result}} \\]`;
+
+        el.innerHTML = html;
+        el.style.display = 'block';
+        MathJax.typesetPromise([el]);
+    }
+
+    generateTask();
+</script>
+
+</body>
+</html>
